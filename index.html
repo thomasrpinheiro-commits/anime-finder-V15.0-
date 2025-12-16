@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Finder Elite v15.0</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#8a2be2">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: linear-gradient(-45deg, #0d0d0d, #1a0b2e, #0d0d0d, #2e0b1a);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff; font-family: 'Poppins', sans-serif; 
+            display: flex; justify-content: center; min-height: 100vh; padding: 20px;
+        }
+        @keyframes gradientBG { 0% {background-position: 0% 50%;} 50% {background-position: 100% 50%;} 100% {background-position: 0% 50%;} }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem; border-radius: 24px; 
+            text-align: center; width: 100%; max-width: 420px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+
+        h1 { font-size: 1.8rem; background: linear-gradient(to right, #8a2be2, #ff007a); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+        .version { font-size: 0.6rem; opacity: 0.5; letter-spacing: 2px; margin-bottom: 20px; }
+
+        .btn-login { background: #4285f4; color: white; padding: 12px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; margin-bottom: 15px; width: 100%; }
+        select, .btn-principal { width: 100%; padding: 16px; border-radius: 14px; border: none; font-size: 1rem; margin: 8px 0; transition: 0.3s; }
+        select { background: rgba(0,0,0,0.3); color: white; border: 1px solid #444; }
+        .btn-principal { background: #8a2be2; color: white; font-weight: 700; cursor: pointer; }
+        
+        .btn-mic { background: rgba(138, 43, 226, 0.2); color: #fff; font-size: 1.5rem; width: 65px; height: 65px; border-radius: 50%; margin: 10px auto; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(138, 43, 226, 0.5); cursor: pointer; }
+        .ouvindo { background: #ff4b2b; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        #card-resultado { margin-top: 25px; border-radius: 18px; overflow: hidden; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); display: none; position: relative; }
+        #anime-img { width: 100%; height: 280px; object-fit: cover; }
+        .badge-nota { position: absolute; top: 10px; left: 10px; background: #8a2be2; padding: 5px 10px; border-radius: 8px; font-weight: bold; font-size: 0.8rem; }
+        #btn-favoritar { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.5); border-radius: 50%; width: 45px; height: 45px; border: none; cursor: pointer; font-size: 1.5rem; color: white; }
+
+        .item-list { display: flex; gap: 10px; overflow-x: auto; padding: 10px 0; min-height: 100px; }
+        .item-list img { width: 70px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid #ff007a; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎌 Anime Finder</h1>
+        <div class="version">ELITE EDITION V15.0</div>
+        
+        <button id="btn-login" class="btn-login" onclick="loginGoogle()">🔐 Entrar com Google</button>
+        <p id="user-info" style="font-size:0.8rem; color:#aaa; margin-bottom:15px;"></p>
+
+        <select id="genero">
+            <option value="acao">Ação ⚔️</option>
+            <option value="romance">Romance ❤️</option>
+            <option value="terror">Terror 👻</option>
+            <option value="comedia">Comédia 😂</option>
+        </select>
+
+        <button id="btn-mic" class="btn-mic" onclick="ouvirMicrofone()">🎤</button>
+        <button id="btn-recomendar" class="btn-principal" onclick="recomendar()">Sortear Recomendação 🔥</button>
+        
+        <p id="status-loading" style="display:none; color:#8a2be2; font-weight: bold; margin: 10px 0;"></p>
+
+        <div id="card-resultado">
+            <button id="btn-favoritar" onclick="alternarFavorito()">🤍</button>
+            <div id="anime-nota" class="badge-nota"></div>
+            <img id="anime-img" src="" alt="Capa">
+            <div style="padding: 15px;">
+                <h2 id="anime-nome" style="font-size: 1.1rem; margin-bottom: 5px;"></h2>
+                <p id="anime-desc" style="font-size: 0.75rem; color: #ccc; text-align: justify;"></p>
+                <button onclick="compartilhar()" style="background: #25d366; color: white; border: none; padding: 10px; border-radius: 10px; width: 100%; margin-top: 10px; font-weight: bold; cursor: pointer;">📤 Compartilhar</button>
+            </div>
+        </div>
+
+        <h3 style="margin-top:20px; color:#ff007a; font-size: 0.9rem; text-align: left;">❤️ Meus Favoritos (Nuvem)</h3>
+        <div id="lista-favoritos" class="item-list"></div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        // --- CONFIGURAÇÃO FIREBASE ---
+        // ATENÇÃO: Substitua pelos dados do seu console Firebase!
+        const firebaseConfig = {
+            apiKey: "SUA_API_KEY",
+            authDomain: "SEU_PROJETO.firebaseapp.com",
+            projectId: "SEU_PROJETO",
+            storageBucket: "SEU_PROJETO.appspot.com",
+            messagingSenderId: "SEU_ID",
+            appId: "SEU_APP_ID"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        db.enablePersistence().catch(err => console.error("Erro offline:", err.code));
+
+        let usuarioAtual = null;
+        let animeAtual = null;
+        const generoId = { acao: 1, romance: 22, terror: 14, comedia: 4 };
+
+        // --- AUTH ---
+        function loginGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider).then(result => {
+                usuarioAtual = result.user;
+                document.getElementById("user-info").innerText = `Logado como: ${usuarioAtual.displayName}`;
+                document.getElementById("btn-login").style.display = "none";
+                carregarFavoritosNuvem();
+            }).catch(e => console.error("Erro login:", e));
+        }
+
+        // --- CORE: RECOMENDAÇÃO ---
+        async function recomendar() {
+            const loader = document.getElementById("status-loading");
+            const card = document.getElementById("card-resultado");
+            window.speechSynthesis.cancel();
+
+            try {
+                loader.style.display = "block"; loader.innerText = "Consultando Oráculo... 💎";
+                card.style.display = "none";
+                const gen = document.getElementById("genero").value;
+
+                const res = await fetch(`https://api.jikan.moe/v4/anime?genres=${generoId[gen]}&order_by=score&sort=desc&limit=25`);
+                const dados = await res.json();
+                const animesBons = dados.data.filter(a => a.score >= 7.5);
+                const sorteado = animesBons[Math.floor(Math.random() * animesBons.length)] || dados.data[0];
+
+                const resT = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(sorteado.synopsis?.substring(0,300) || "Sem sinopse")}&langpair=en|pt-BR`);
+                const dadosT = await resT.json();
+                const sinTra = dadosT?.responseData?.translatedText || "Sinopse não disponível.";
+
+                animeAtual = { 
+                    title: sorteado.title, 
+                    score: sorteado.score, 
+                    image: sorteado.images.jpg.large_image_url,
+                    synopsis: sinTra 
+                };
+                
+                document.getElementById("anime-img").src = animeAtual.image;
+                document.getElementById("anime-nome").innerText = animeAtual.title;
+                document.getElementById("anime-desc").innerText = animeAtual.synopsis;
+                document.getElementById("anime-nota").innerText = `⭐ ${animeAtual.score}`;
+                
+                card.style.display = "block";
+                verificarSeFavorito();
+
+                const fala = new SpeechSynthesisUtterance(`Recomendação: ${animeAtual.title}.`);
+                fala.lang = "pt-BR"; window.speechSynthesis.speak(fala);
+            } catch (e) { loader.innerText = "Erro na conexão."; }
+            finally { loader.style.display = "none"; }
+        }
+
+        // --- FIRESTORE: FAVORITOS ---
+        async function alternarFavorito() {
+            if (!animeAtual || !usuarioAtual) return alert("Faça login para favoritar!");
+
+            const ref = db.collection("users").doc(usuarioAtual.uid).collection("favoritos").doc(animeAtual.title);
+            const doc = await ref.get();
+            const btn = document.getElementById("btn-favoritar");
+
+            if (doc.exists) {
+                await ref.delete();
+                btn.innerText = "🤍";
+            } else {
+                await ref.set(animeAtual);
+                btn.innerText = "❤️";
+            }
+            carregarFavoritosNuvem();
+        }
+
+        async function carregarFavoritosNuvem() {
+            if (!usuarioAtual) return;
+            const container = document.getElementById("lista-favoritos");
+            const snapshot = await db.collection("users").doc(usuarioAtual.uid).collection("favoritos").get();
+            
+            container.innerHTML = "";
+            snapshot.forEach(doc => {
+                const anime = doc.data();
+                const img = document.createElement("img");
+                img.src = anime.image;
+                img.title = anime.title;
+                container.appendChild(img);
+            });
+        }
+
+        async function verificarSeFavorito() {
+            if (!usuarioAtual || !animeAtual) return;
+            const ref = db.collection("users").doc(usuarioAtual.uid).collection("favoritos").doc(animeAtual.title);
+            const doc = await ref.get();
+            document.getElementById("btn-favoritar").innerText = doc.exists ? "❤️" : "🤍";
+        }
+
+        // --- VOZ E SOCIAL ---
+        function ouvirMicrofone() {
+            const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!Rec) return alert("Navegador incompatível.");
+            const rec = new Rec(); rec.lang = 'pt-BR';
+            rec.onstart = () => document.getElementById("btn-mic").classList.add("ouvindo");
+            rec.onresult = (e) => {
+                let cmd = e.results[0][0].transcript.toLowerCase();
+                for (let g in generoId) { if (cmd.includes(g)) { document.getElementById("genero").value = g; recomendar(); return; } }
+            };
+            rec.onend = () => document.getElementById("btn-mic").classList.remove("ouvindo");
+            rec.start();
+        }
+
+        function compartilhar() {
+            if (!animeAtual) return;
+            const msg = `Confira este anime: ${animeAtual.title}`;
+            if (navigator.share) navigator.share({ title: 'Anime Finder', text: msg, url: window.location.href });
+            else window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`);
+        }
+
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    </script>
+</body>
+</html>
